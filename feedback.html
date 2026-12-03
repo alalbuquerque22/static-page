@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/favicon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Pesquisa de feedback dos testadores do app beta da LMTS." />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>LMTS — Feedback do beta</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep:    #0f1f1e;
+      --bg-surface: #1a2928;
+
+      --green:      #34d399;
+      --gold:       #f3d88d;
+
+      --text-primary:   #dfdfdf;
+      --text-secondary: #b8d0cc;
+      --text-muted:     #9ca3af;
+
+      --border-gold:  rgba(243, 216, 141, 0.15);
+      --border-green: rgba(52, 211, 153, 0.18);
+      --danger: #ef4444;
+
+      --font:   'Inter', system-ui, -apple-system, sans-serif;
+      --ease:   cubic-bezier(0.4, 0, 0.2, 1);
+      --gutter: clamp(1.25rem, 5vw, 3rem);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { overflow-x: hidden; }
+    body {
+      font-family: var(--font);
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+    }
+    img { display: block; max-width: 100%; }
+    fieldset { border: 0; min-width: 0; }
+
+    .page-bg {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% -10%, rgba(52,211,153,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 80% 80%,  rgba(243,216,141,0.06) 0%, transparent 65%),
+        var(--bg-deep);
+    }
+
+    /* ── Nav ── */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      padding: 0.85rem var(--gutter);
+      background: rgba(15,31,30,0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-gold);
+    }
+    .nav img { height: 28px; width: auto; }
+
+    /* ── Layout ── */
+    .wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 680px;
+      margin-inline: auto;
+      padding: clamp(2.5rem, 7vw, 4.5rem) var(--gutter);
+    }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 1.1rem;
+    }
+    .eyebrow::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    }
+    h1 {
+      font-size: clamp(1.9rem, 5vw, 2.6rem);
+      font-weight: 700; line-height: 1.15; letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+    h1 em { font-style: normal; color: var(--green); }
+    .intro { color: var(--text-secondary); margin-bottom: 2.5rem; }
+
+    /* ── Sections ── */
+    .section { margin-bottom: 2.5rem; }
+    .section__title {
+      font-size: 0.78rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--gold);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-gold);
+    }
+
+    /* ── Questions ── */
+    .q { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.75rem; }
+    .q-title { font-size: 0.95rem; font-weight: 500; color: var(--text-primary); padding: 0; }
+    .q[data-required="true"] .q-title::after { content: " *"; color: var(--green); }
+    .q-hint { font-size: 0.78rem; color: var(--text-muted); }
+    .q-error { font-size: 0.76rem; color: var(--danger); min-height: 1em; }
+    .q.invalid .q-input,
+    .q.invalid .pill span,
+    .q.invalid .opt { border-color: var(--danger); }
+
+    .q-input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-green);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    textarea.q-input { resize: vertical; min-height: 96px; }
+    .q-input::placeholder { color: var(--text-muted); }
+    .q-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,0.12); }
+
+    .money { position: relative; max-width: 220px; }
+    .money::before {
+      content: "R$"; position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+      font-size: 0.9rem; color: var(--text-muted); pointer-events: none;
+    }
+    .money .q-input { padding-left: 2.6rem; }
+
+    /* ── Rating scale (pills) ── */
+    .scale { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .pill { position: relative; cursor: pointer; }
+    .pill input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .pill span {
+      display: flex; align-items: center; justify-content: center;
+      min-width: 2.6rem; height: 2.6rem; padding-inline: 0.4rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-green);
+      border-radius: 8px;
+      font-size: 0.9rem; font-weight: 500; color: var(--text-secondary);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .pill:hover span { border-color: var(--green); }
+    .pill input:checked + span { background: var(--green); border-color: var(--green); color: #0a1a18; font-weight: 700; }
+    .pill input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .scale-labels { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted); }
+
+    /* ── Options (radio / checkbox list) ── */
+    .opts { display: flex; flex-direction: column; gap: 0.5rem; }
+    .opt {
+      display: flex; align-items: center; gap: 0.7rem;
+      padding: 0.7rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-green);
+      border-radius: 10px;
+      font-size: 0.92rem; color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .opt:hover { border-color: var(--green); }
+    .opt input { accent-color: var(--green); width: 16px; height: 16px; flex-shrink: 0; }
+    .opt:has(input:checked) { border-color: var(--green); background: rgba(52,211,153,0.08); color: var(--text-primary); }
+
+    /* ── Submit ── */
+    .btn-submit {
+      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+      width: 100%; padding: 0.95rem 1.5rem;
+      background: var(--green); color: #0a1a18;
+      font-family: var(--font); font-size: 0.95rem; font-weight: 700;
+      border: none; border-radius: 10px; cursor: pointer;
+      transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .btn-submit:hover:not(:disabled) { background: #2bc589; box-shadow: 0 5px 24px rgba(52,211,153,0.38); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner {
+      display: none; width: 18px; height: 18px;
+      border: 2px solid rgba(10,26,24,0.3); border-top-color: #0a1a18;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+    }
+    .btn-submit.loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .banner {
+      display: none; margin-top: 1rem; padding: 0.85rem 1rem;
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25);
+      border-radius: 8px; font-size: 0.85rem; color: #f87171;
+    }
+    .banner.visible { display: block; }
+
+    /* ── Success ── */
+    .success {
+      display: none; text-align: center; padding: 2.5rem 1.5rem;
+      background: rgba(52,211,153,0.06);
+      border: 1px solid rgba(52,211,153,0.20);
+      border-radius: 16px;
+    }
+    .success.visible { display: block; }
+    .success h2 { font-size: 1.5rem; margin-bottom: 0.65rem; }
+    .success p  { color: var(--text-secondary); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 1.5rem var(--gutter);
+      border-top: 1px solid var(--border-gold);
+      font-size: 0.78rem; color: var(--text-muted);
+    }
+
+    @media (max-width: 480px) {
+      .pill span { min-width: 2.3rem; height: 2.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-bg" aria-hidden="true"></div>
+
+<nav class="nav" aria-label="LMTS">
+  <img src="assets/logo_landscape.png" alt="LMTS" />
+</nav>
+
+<main class="wrap">
+
+  <div id="formState">
+    <!-- <p class="eyebrow">NPS - LMTS APP</p> -->
+    <h1><em>Sua opinião vai nos ajudar a melhorar o app</em></h1>
+    <p class="intro">
+      Obrigado por testar o app da LMTS. Leva cerca de 5 minutos. Seja sincero(a):
+      o que você gostou, o que pode melhorar e quanto uma ferramenta assim vale para você.
+      Campos com <strong style="color: var(--green)">*</strong> são obrigatórios.
+    </p>
+
+    <form id="feedbackForm" novalidate>
+
+      <!-- ── Sobre você ── -->
+      <section class="section">
+        <h2 class="section__title">Sobre você</h2>
+
+        <div class="q" data-type="text" data-required="true">
+          <label class="q-title" for="q_nome">Qual é o seu nome?</label>
+          <input class="q-input" type="text" id="q_nome" autocomplete="name" placeholder="Seu nome" />
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <div class="q" data-type="email">
+          <label class="q-title" for="q_email">Seu e-mail (opcional)</label>
+          <input class="q-input" type="email" id="q_email" autocomplete="email" placeholder="seu@email.com" />
+          <span class="q-hint">Só para podermos conversar sobre seu feedback, se você quiser.</span>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <fieldset class="q" data-type="radio">
+          <legend class="q-title">Qual é a sua experiência com investimentos?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="experiencia" value="Estou começando agora" /> Estou começando agora</label>
+            <label class="opt"><input type="radio" name="experiencia" value="Invisto há menos de 2 anos" /> Invisto há menos de 2 anos</label>
+            <label class="opt"><input type="radio" name="experiencia" value="Invisto há 2 a 5 anos" /> Invisto há 2 a 5 anos</label>
+            <label class="opt"><input type="radio" name="experiencia" value="Invisto há mais de 5 anos" /> Invisto há mais de 5 anos</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+      </section>
+
+      <!-- ── Experiência ── -->
+      <section class="section">
+        <h2 class="section__title">Sua experiência</h2>
+
+        <fieldset class="q" data-type="radio" data-required="true" data-scale="0-10">
+          <legend class="q-title">Em uma escala de 0 a 10, qual a chance de você recomendar o app a um amigo ou colega?</legend>
+          <div class="scale"></div>
+          <div class="scale-labels"><span>0 = Nenhuma chance</span><span>10 = Com certeza</span></div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <fieldset class="q" data-type="radio" data-required="true" data-scale="1-5">
+          <legend class="q-title">Como você avalia sua experiência geral com o app?</legend>
+          <div class="scale"></div>
+          <div class="scale-labels"><span>1 = Muito ruim</span><span>5 = Excelente</span></div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <fieldset class="q" data-type="radio" data-scale="1-5">
+          <legend class="q-title">Quão fácil foi usar o app?</legend>
+          <div class="scale"></div>
+          <div class="scale-labels"><span>1 = Muito difícil</span><span>5 = Muito fácil</span></div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <fieldset class="q" data-type="checkbox">
+          <legend class="q-title">Quais funcionalidades você usou?</legend>
+          <span class="q-hint">Marque todas que se aplicam.</span>
+          <div class="opts">
+            <label class="opt"><input type="checkbox" value="Radar diário" /> Radar diário</label>
+            <label class="opt"><input type="checkbox" value="Análise completa" /> Análise completa</label>
+            <label class="opt"><input type="checkbox" value="Minha carteira" /> Minha carteira</label>
+            <label class="opt"><input type="checkbox" value="Notícias do mercado" /> Notícias do mercado</label>
+            <label class="opt"><input type="checkbox" value="Perfil do investidor" /> Perfil do investidor</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <div class="q" data-type="textarea" data-required="true">
+          <label class="q-title" for="q_gostou">O que você mais gostou no app?</label>
+          <textarea class="q-input" id="q_gostou" placeholder="Conte o que funcionou bem para você"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <div class="q" data-type="textarea" data-required="true">
+          <label class="q-title" for="q_melhorar">O que você gostaria que melhorasse?</label>
+          <textarea class="q-input" id="q_melhorar" placeholder="Pode ser design, desempenho, informações, fluxo de uso…"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <div class="q" data-type="textarea">
+          <label class="q-title" for="q_falta">Que funcionalidade você sentiu falta?</label>
+          <textarea class="q-input" id="q_falta" placeholder="O que faria o app ser indispensável para você?"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <fieldset class="q" data-type="radio">
+          <legend class="q-title">Você encontrou algum erro ou travamento?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="bug" value="Não" /> Não</label>
+            <label class="opt"><input type="radio" name="bug" value="Sim" /> Sim</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <div class="q" data-type="textarea">
+          <label class="q-title" for="q_bug_desc">Se sim, descreva o que aconteceu</label>
+          <textarea class="q-input" id="q_bug_desc" placeholder="Em qual tela, o que você fez e o que aconteceu"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <fieldset class="q" data-type="radio">
+          <legend class="q-title">Com que frequência você usaria um app como este?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="frequencia" value="Todos os dias" /> Todos os dias</label>
+            <label class="opt"><input type="radio" name="frequencia" value="Algumas vezes por semana" /> Algumas vezes por semana</label>
+            <label class="opt"><input type="radio" name="frequencia" value="Algumas vezes por mês" /> Algumas vezes por mês</label>
+            <label class="opt"><input type="radio" name="frequencia" value="Raramente" /> Raramente</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <div class="q" data-type="text">
+          <label class="q-title" for="q_concorrente">Hoje você usa alguma outra ferramenta ou app para acompanhar investimentos? Qual?</label>
+          <input class="q-input" type="text" id="q_concorrente" placeholder="Ex.: planilha, Investidor10, Kinvo, corretora…" />
+          <span class="q-error" role="alert"></span>
+        </div>
+      </section>
+
+      <!-- ── Valor e preço ── -->
+      <section class="section">
+        <h2 class="section__title">Valor e preço</h2>
+
+        <fieldset class="q" data-type="radio" data-required="true">
+          <legend class="q-title">Você pagaria por uma ferramenta como esta?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="pagaria" value="Sim, com certeza" /> Sim, com certeza</label>
+            <label class="opt"><input type="radio" name="pagaria" value="Provavelmente sim" /> Provavelmente sim</label>
+            <label class="opt"><input type="radio" name="pagaria" value="Talvez, dependendo do preço e das funcionalidades" /> Talvez, dependendo do preço e das funcionalidades</label>
+            <label class="opt"><input type="radio" name="pagaria" value="Provavelmente não" /> Provavelmente não</label>
+            <label class="opt"><input type="radio" name="pagaria" value="Não, só usaria se fosse gratuita" /> Não, só usaria se fosse gratuita</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <fieldset class="q" data-type="radio">
+          <legend class="q-title">Quanto você pagaria por mês, no máximo?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="faixa" value="Nada (apenas gratuito)" /> Nada (apenas gratuito)</label>
+            <label class="opt"><input type="radio" name="faixa" value="Até R$ 9,90" /> Até R$ 9,90</label>
+            <label class="opt"><input type="radio" name="faixa" value="R$ 10 a R$ 19,90" /> R$ 10 a R$ 19,90</label>
+            <label class="opt"><input type="radio" name="faixa" value="R$ 20 a R$ 39,90" /> R$ 20 a R$ 39,90</label>
+            <label class="opt"><input type="radio" name="faixa" value="R$ 40 a R$ 79,90" /> R$ 40 a R$ 79,90</label>
+            <label class="opt"><input type="radio" name="faixa" value="R$ 80 ou mais" /> R$ 80 ou mais</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <div class="q" data-type="number">
+          <label class="q-title" for="q_justo">Qual valor mensal você consideraria justo para este app?</label>
+          <div class="money"><input class="q-input" type="number" id="q_justo" min="0" step="any" inputmode="decimal" placeholder="0,00" /></div>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <div class="q" data-type="number">
+          <label class="q-title" for="q_caro">A partir de qual valor mensal você acharia caro demais e não assinaria?</label>
+          <div class="money"><input class="q-input" type="number" id="q_caro" min="0" step="any" inputmode="decimal" placeholder="0,00" /></div>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <fieldset class="q" data-type="radio">
+          <legend class="q-title">Qual modelo de cobrança você preferiria?</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="modelo" value="Assinatura mensal" /> Assinatura mensal</label>
+            <label class="opt"><input type="radio" name="modelo" value="Assinatura anual com desconto" /> Assinatura anual com desconto</label>
+            <label class="opt"><input type="radio" name="modelo" value="Pagamento único" /> Pagamento único</label>
+            <label class="opt"><input type="radio" name="modelo" value="Gratuito com recursos premium pagos" /> Gratuito com recursos premium pagos</label>
+            <label class="opt"><input type="radio" name="modelo" value="Gratuito com anúncios" /> Gratuito com anúncios</label>
+          </div>
+          <span class="q-error" role="alert"></span>
+        </fieldset>
+
+        <div class="q" data-type="textarea">
+          <label class="q-title" for="q_pagar_por">O que faria você pagar por este app?</label>
+          <textarea class="q-input" id="q_pagar_por" placeholder="Quais recursos ou resultados justificariam a assinatura?"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+
+        <div class="q" data-type="textarea">
+          <label class="q-title" for="q_final">Algo mais que queira nos dizer?</label>
+          <textarea class="q-input" id="q_final" placeholder="Elogios, críticas, ideias…"></textarea>
+          <span class="q-error" role="alert"></span>
+        </div>
+      </section>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Enviar feedback</span>
+      </button>
+      <div class="banner" id="errorBanner" role="alert"></div>
+    </form>
+  </div>
+
+  <div class="success" id="successState" aria-live="polite">
+    <h2>Obrigado pelo feedback!</h2>
+    <p>Recebemos suas respostas. Elas vão nos ajudar a construir um app melhor.</p>
+  </div>
+
+</main>
+
+<footer>
+  <strong>Lmts Inova Simples (I.s.)</strong> &nbsp;·&nbsp; CNPJ: 69.539.194/0001-02<br />
+  © 2025 LMTS. Todos os direitos reservados.
+</footer>
+
+<script>
+  /* ══════════════════════════════════════════════════
+     EMAILJS CONFIG
+     Mesmo serviço e chave pública do waitlist.html.
+     O TEMPLATE_ID abaixo é um PLACEHOLDER: crie um template novo no
+     painel do EmailJS para o feedback e cole o ID aqui.
+     Variáveis usadas no template:
+       {{subject}}           — assunto do e-mail
+       {{from_name}}         — nome do respondente
+       {{from_email}}        — e-mail do respondente (pode ficar vazio)
+       {{nps}}               — nota NPS (0-10)
+       {{{message_html}}}    — respostas "Pergunta / Resposta" em HTML
+                               (use 3 chaves para não escapar o HTML)
+       {{message}}           — mesmas respostas em texto puro
+       {{to_email}}          — admin@lmts.com.br
+  ══════════════════════════════════════════════════ */
+  const EMAILJS_PUBLIC_KEY  = 'H2lNoJ_hiBvWhX0sH';
+  const EMAILJS_SERVICE_ID  = 'service_gigrdxz';
+  const EMAILJS_TEMPLATE_ID = 'template_feedback_beta'; // TODO: substituir pelo ID real do novo template
+
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+  const form        = document.getElementById('feedbackForm');
+  const submitBtn   = document.getElementById('submitBtn');
+  const errorBanner = document.getElementById('errorBanner');
+  const questions   = [...document.querySelectorAll('.q')];
+
+  /* ── Build rating scales (0-10 / 1-5) ── */
+  document.querySelectorAll('.q[data-scale]').forEach((q, idx) => {
+    const [from, to] = q.dataset.scale.split('-').map(Number);
+    const box = q.querySelector('.scale');
+    const name = 'scale_' + from + '_' + to + '_' + idx;
+    for (let n = from; n <= to; n++) {
+      const label = document.createElement('label');
+      label.className = 'pill';
+      label.innerHTML = '<input type="radio" name="' + name + '" value="' + n + '" /><span>' + n + '</span>';
+      box.appendChild(label);
+    }
+  });
+
+  /* ── Helpers ── */
+  const questionText = q => q.querySelector('.q-title').textContent.trim();
+
+  function getAnswer(q) {
+    switch (q.dataset.type) {
+      case 'radio': {
+        const c = q.querySelector('input:checked');
+        return c ? c.value : '';
+      }
+      case 'checkbox':
+        return [...q.querySelectorAll('input:checked')].map(i => i.value).join(', ');
+      default:
+        return q.querySelector('input, textarea').value.trim();
+    }
+  }
+
+  function validateQuestion(q) {
+    const answer = getAnswer(q);
+    const err = q.querySelector('.q-error');
+    let msg = '';
+
+    if (q.dataset.required === 'true' && !answer) {
+      msg = 'Esta pergunta é obrigatória.';
+    } else if (q.dataset.type === 'email' && answer && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)) {
+      msg = 'Informe um e-mail válido.';
+    }
+
+    err.textContent = msg;
+    q.classList.toggle('invalid', !!msg);
+    return !msg;
+  }
+
+  const escapeHtml = s => s.replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
+  /* Clear error as soon as the user answers */
+  form.addEventListener('input', e => {
+    const q = e.target.closest('.q');
+    if (q && q.classList.contains('invalid')) validateQuestion(q);
+  });
+
+  /* ── Submit ── */
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    errorBanner.classList.remove('visible');
+
+    const results = questions.map(validateQuestion);
+    if (results.includes(false)) {
+      questions[results.indexOf(false)].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const qa = questions.map(q => ({
+      question: questionText(q),
+      answer:   getAnswer(q) || 'Não respondido',
+    }));
+
+    const message = qa
+      .map(({ question, answer }) => 'Pergunta: ' + question + '\nResposta: ' + answer)
+      .join('\n\n');
+
+    const messageHtml = qa
+      .map(({ question, answer }) =>
+        '<p><strong>Pergunta:</strong> ' + escapeHtml(question) + '<br>' +
+        '<strong>Resposta:</strong> ' + escapeHtml(answer).replace(/\n/g, '<br>') + '</p>')
+      .join('');
+
+    const nome  = document.getElementById('q_nome').value.trim();
+    const email = document.getElementById('q_email').value.trim();
+    const nps   = getAnswer(document.querySelector('.q[data-scale="0-10"]'));
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add('loading');
+
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        subject:      'Feedback beta LMTS — NPS ' + nps + ' — ' + nome,
+        from_name:    nome,
+        from_email:   email || 'Não informado',
+        reply_to:     email,
+        nps:          nps,
+        message:      message,
+        message_html: messageHtml,
+        to_email:     'admin@lmts.com.br',
+      });
+      document.getElementById('formState').style.display = 'none';
+      document.getElementById('successState').classList.add('visible');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      console.error('EmailJS error:', err);
+      errorBanner.textContent = (err && err.text) || 'Ocorreu um erro ao enviar. Tente novamente.';
+      errorBanner.classList.add('visible');
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('loading');
+    }
+  });
+</script>
+</body>
+</html>
